@@ -1,0 +1,9 @@
+{
+  "appId": "com.ducquanghuy51.grandprixstudio",
+  "appName": "Grand Prix Studio",
+  "webDir": "dist",
+  "backgroundColor": "#080b10",
+  "android": {
+    "allowMixedContent": false
+  }
+}

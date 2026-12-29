@@ -64,7 +64,7 @@ export const BroadcastHud: React.FC<BroadcastHudProps> = ({
     .join(' ');
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4 safe-area-hud">
+    <div className="gp-hud pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-4 safe-area-hud">
       {/* TOP BAR: Session Info & FIA Flag (Left/Center) + Utility Icon Controls (Right) */}
       <div className="flex items-start justify-between gap-2">
         {/* Left: Broadcast Timing Tower */}
@@ -351,7 +351,7 @@ export const BroadcastHud: React.FC<BroadcastHudProps> = ({
 
       {/* BOTTOM ROW: Minimap (Bottom-Left) + Carbon Halo Telemetry Cluster (Bottom-Center) + Pit Strategy (Bottom-Right) */}
       <div
-        className={`flex items-end justify-between gap-3 ${
+        className={`gp-cluster flex items-end justify-between gap-3 ${
           isTouchLayout && mobile.showTouchControls !== 'OFF' ? 'mb-36 sm:mb-24' : ''
         }`}
       >

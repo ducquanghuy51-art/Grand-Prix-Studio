@@ -167,6 +167,10 @@ export class RaceEngine {
   private lastTimeMs = 0;
   private physicsAccumulator = 0;
   private lastHudEmitMs = 0;
+  public onImpact?: (ms:number) => void;
+  private background = false;
+  private contextLost = false;
+  private drsWasActive = false;
   private lastHapticMs = 0;
   private cachedSlipstream = new Float32Array(24);
   private cachedAiInputs: ControlInput[] = [];
@@ -179,6 +183,7 @@ export class RaceEngine {
     onHudUpdate: (snap: HudSnapshot) => void
   ) {
     this.profile = initialProfile;
+    this.audio.setMuted(initialProfile.mobile.muted);
     this.onProfileChange = onProfileChange;
     this.onHudUpdate = onHudUpdate;
 
@@ -206,6 +211,9 @@ export class RaceEngine {
     }
 
     this.bindEvents();
+    const canvas = this.sceneRenderer.renderer.domElement;
+    canvas.addEventListener('webglcontextlost', this.lose);
+    canvas.addEventListener('webglcontextrestored', this.restore);
     this.lastTimeMs = performance.now();
     this.scheduleNextFrame();
 
@@ -310,6 +318,9 @@ export class RaceEngine {
 
   public startSession(config: SessionLaunchConfig): void {
     this.audio.unlockAndStart();
+    this.audio.setPaused(false);
+    this.handleBlur();
+    this.drsWasActive = false;
     this.activeConfig = { ...config };
     this.replayMode = false;
     this.keys.clear();
@@ -371,16 +382,48 @@ export class RaceEngine {
     this.returnToTitle();
   }
 
+  private syncLoop() {
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
+    if (this.background || this.contextLost) {
+      this.handleBlur();
+      this.pause();
+      this.audio.setPaused(true);
+      return;
+    }
+    this.lastTimeMs = performance.now();
+    this.sceneRenderer.resize();
+    this.scheduleNextFrame();
+  }
+  public setBackground(value:boolean) {
+    if (this.background === value || this.destroyed) return;
+    this.background = value;
+    this.syncLoop();
+  }
+  private lose = (e:Event) => {
+    e.preventDefault();
+    this.contextLost = true;
+    this.syncLoop();
+    window.dispatchEvent(new Event('gp-lost'));
+  };
+  private restore = () => {
+    if (this.destroyed || !this.contextLost) return;
+    this.sceneRenderer.restoreEnvironment();
+    this.contextLost = false;
+    this.syncLoop();
+    window.dispatchEvent(new Event('gp-ready'));
+  };
+
   public pause(): void {
     if (this.screen !== 'playing') return;
-    this.keys.clear();
+    this.handleBlur();
     this.audio.setPaused(true);
     this.setScreen('paused');
     this.emitHud(true);
   }
 
   public resume(): void {
-    if (this.screen !== 'paused') return;
+    if (this.screen !== 'paused' || this.background || this.contextLost) return;
     this.keys.clear();
     this.audio.setPaused(false);
     this.setScreen('playing');
@@ -409,6 +452,7 @@ export class RaceEngine {
   public toggleMute(): void {
     this.audio.unlockAndStart();
     this.audio.setMuted(!this.audio.isMuted());
+    this.updateMobileSettings({...this.profile.mobile, muted:this.audio.isMuted()});
     this.emitHud(true);
   }
 
@@ -564,6 +608,9 @@ export class RaceEngine {
       roster = [...AI_DRIVER_ROSTER.slice(0, 5), playerProfile, ...AI_DRIVER_ROSTER.slice(5)];
     }
 
+    if (this.profile.mobile.aiPace !== 1) {
+      roster = roster.map(d => d.isPlayer ? d : {...d, skill:d.skill * this.profile.mobile.aiPace});
+    }
     this.drivers = roster;
     this.cars = [];
     this.aiBrains.clear();
@@ -697,12 +744,12 @@ export class RaceEngine {
     const isTouchDevice =
       this.profile.mobile.showTouchControls === 'ALWAYS' ||
       (this.profile.mobile.showTouchControls === 'AUTO' &&
-        (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820));
+        (document.documentElement.classList.contains('native') || window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820));
 
     if (Math.abs(this.touchSteer) > 0.01) {
-      steer = this.touchSteer;
+      steer = this.touchSteer * this.profile.mobile.sensitivity;
     } else if (this.profile.mobile.steerMode === 'GYRO' && Math.abs(this.gyroSteer) > 0.02) {
-      steer = this.gyroSteer;
+      steer = this.gyroSteer * this.profile.mobile.sensitivity;
     }
 
     if (this.touchBrake > 0.01) {
@@ -754,13 +801,21 @@ export class RaceEngine {
   }
 
   private handleSessionFinished(): void {
+    this.triggerHaptic(55, performance.now());
     this.setScreen('gameover');
     this.audio.setPaused(true);
 
     // Save best lap record
     const playerTiming = this.director.getPlayerTiming();
-    let updated = { ...this.profile };
+    const updated = { ...this.profile };
     let changed = false;
+    if (this.director.startPhase === 'FINISHED') {
+      updated.results = {...updated.results, [this.activeConfig.circuitId]: {
+        stage:this.activeConfig.stage, position:this.director.getPlayerStanding()?.position ?? 1,
+        date:new Date().toISOString()
+      }};
+      changed = true;
+    }
 
     if (playerTiming?.bestLapTime) {
       const prevBest = updated.trackRecords[this.activeConfig.circuitId];
@@ -805,7 +860,7 @@ export class RaceEngine {
   }
 
   private tick = (): void => {
-    if (this.destroyed) return;
+    if (this.destroyed || this.background || this.contextLost) return;
     const nowMs = performance.now();
     const rawDt = (nowMs - this.lastTimeMs) / 1000;
     this.lastTimeMs = nowMs;
@@ -1010,6 +1065,13 @@ export class RaceEngine {
       );
       if (dirRes.playerCompletedLap && pTiming?.lastLapTime) {
         this.telemetry.finalizeLap(pTiming.lap - 1, pTiming.lastLapTime);
+      this.triggerHaptic(35, nowMs);
+      const id = this.activeConfig.circuitId;
+      if (pTiming.bestLapTime && pTiming.bestLapTime < (this.profile.trackRecords[id] ?? Infinity)) {
+        this.profile = {...this.profile, trackRecords:{...this.profile.trackRecords,[id]:pTiming.bestLapTime}};
+        savePersistedProfile(this.profile);
+        this.onProfileChange(this.profile);
+      }
       }
     }
 
@@ -1036,6 +1098,8 @@ export class RaceEngine {
       pitCrewActive: dirRes.pitCrewActive,
     });
 
+    if (p.drsActive && !this.drsWasActive) this.triggerHaptic(22, nowMs);
+    this.drsWasActive = p.drsActive;
     if (p.onCurb && p.speedKmh > 70) {
       this.triggerHaptic(18, nowMs);
     }
@@ -1364,6 +1428,7 @@ export class RaceEngine {
     if (!this.profile.mobile.hapticsEnabled) return;
     if (nowMs - this.lastHapticMs < 180) return;
     this.lastHapticMs = nowMs;
+    if (this.onImpact) { this.onImpact(ms); return; }
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try {
         navigator.vibrate(ms);
@@ -1374,7 +1439,7 @@ export class RaceEngine {
   }
 
   private scheduleNextFrame(): void {
-    if (this.destroyed) return;
+    if (this.destroyed || this.background || this.contextLost) return;
     if (this.sceneRenderer.isSoftwareGl) {
       this.sceneRenderer.afterDraw(this.tick, (id) => {
         this.frameId = id;
@@ -1423,6 +1488,8 @@ export class RaceEngine {
   };
 
   private handleBlur = (): void => {
+    this.pendingDrsToggle = this.pendingShiftDown = this.pendingShiftUp = false;
+    this.gyroSteer = 0;
     this.keys.clear();
     this.touchSteer = 0;
     this.touchBrake = 0;
@@ -1451,6 +1518,9 @@ export class RaceEngine {
 
   public dispose(): void {
     this.destroyed = true;
+    const canvas = this.sceneRenderer.renderer.domElement;
+    canvas.removeEventListener('webglcontextlost', this.lose);
+    canvas.removeEventListener('webglcontextrestored', this.restore);
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
     window.removeEventListener('keydown', this.handleKeyDown);

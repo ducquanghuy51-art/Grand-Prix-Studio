@@ -430,6 +430,15 @@ export const LiveryAndSetupModal: React.FC<LiveryAndSetupModalProps> = ({
                 <div className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                   Điều Khiển Di Động & Cảm Ứng
                 </div>
+                <label className="flex gap-3 items-center text-sm">Độ nhạy lái · {Math.round(mobile.sensitivity*100)}%
+                  <input className="h-10 flex-1 min-w-0 accent-red-500" type="range" min=".4" max="1.6" step=".05"
+                    value={mobile.sensitivity} onChange={e=>onUpdateMobile({...mobile,sensitivity:Number(e.target.value)})}/>
+                </label>
+                <label className="flex justify-between items-center text-sm">Tốc độ AI từ chặng sau
+                  <select className="bg-zinc-800 rounded p-2" value={mobile.aiPace} onChange={e=>onUpdateMobile({...mobile,aiPace:Number(e.target.value)})}>
+                    <option value="0.9">Dễ</option><option value="1">Gốc</option><option value="1.04">Khó</option>
+                  </select>
+                </label>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [

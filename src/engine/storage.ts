@@ -11,6 +11,9 @@ import { DEFAULT_PLAYER_LIVERY, PlayerLivery } from '../themes/liveryAndWeather'
 export type MobileSteerMode = 'BUTTONS' | 'SLIDER' | 'GYRO';
 
 export interface MobileControlSettings {
+  sensitivity: number;
+  aiPace: number;
+  muted: boolean;
   steerMode: MobileSteerMode;
   autoAccel: boolean;
   hapticsEnabled: boolean;
@@ -24,14 +27,18 @@ export interface PersistedProfile {
   mobile: MobileControlSettings;
   championship: ChampionshipState;
   trackRecords: Partial<Record<CircuitId, number>>;
+  results?: Partial<Record<CircuitId, {stage:string;position:number;date:string}>>;
   completedScenarios: string[];
 }
 
 const STORAGE_KEY = 'apex_grand_prix_3d_profile_v1';
 
 export const DEFAULT_MOBILE_SETTINGS: MobileControlSettings = {
+  sensitivity: 1,
+  aiPace: 1,
+  muted: false,
   steerMode: 'BUTTONS',
-  autoAccel: true,
+  autoAccel: false,
   hapticsEnabled: true,
   showTouchControls: 'AUTO',
 };
@@ -47,6 +54,7 @@ export function loadPersistedProfile(): PersistedProfile {
       assists: { ...DEFAULT_ASSISTS, ...(parsed.assists ?? {}) },
       mobile: { ...DEFAULT_MOBILE_SETTINGS, ...(parsed.mobile ?? {}) },
       championship: parsed.championship ?? createInitialChampionship(),
+      results: parsed.results ?? {},
       trackRecords: parsed.trackRecords ?? {},
       completedScenarios: Array.isArray(parsed.completedScenarios)
         ? parsed.completedScenarios

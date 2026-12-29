@@ -8,10 +8,17 @@ import { LiveryAndSetupModal } from './ui/LiveryAndSetupModal';
 import { PaddockMenu } from './ui/PaddockMenu';
 import { TelemetryLabModal } from './ui/TelemetryLabModal';
 
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+
+const native = Capacitor.isNativePlatform();
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<RaceEngine | null>(null);
 
+  const [gpuError, setGpuError] = useState('');
+  const back = useRef(() => {});
   const [profile, setProfile] = useState<PersistedProfile>(() => loadPersistedProfile());
   const [hud, setHud] = useState<HudSnapshot | null>(null);
   const [selectedCircuit, setSelectedCircuit] = useState<CircuitId>('monza');
@@ -23,13 +30,13 @@ export default function App() {
 
   const [isTouchLayout, setIsTouchLayout] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    return window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820;
+    return native || window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820;
   });
 
   useEffect(() => {
     const checkViewport = () => {
       const coarse = window.matchMedia('(pointer: coarse)').matches;
-      setIsTouchLayout(coarse || window.innerWidth < 820);
+      setIsTouchLayout(native || coarse || window.innerWidth < 820);
     };
     window.addEventListener('resize', checkViewport);
     return () => window.removeEventListener('resize', checkViewport);
@@ -41,13 +48,35 @@ export default function App() {
     if (!mount) return;
 
     const initialProfile = loadPersistedProfile();
-    const engine = new RaceEngine(
+    let engine: RaceEngine;
+    try { engine = new RaceEngine(
       mount,
       initialProfile,
       (nextProfile) => setProfile(nextProfile),
       (snap) => setHud(snap)
     );
+    } catch (error) {
+      setGpuError('Không khởi tạo được cảnh 3D · ' + String(error));
+      return;
+    }
     engineRef.current = engine;
+    let background = false;
+    const visibility = () => engine.setBackground(background || document.hidden);
+    const lost = () => setGpuError('Đang khôi phục WebGL2…');
+    const ready = () => setGpuError('');
+    window.addEventListener('gp-lost', lost);
+    window.addEventListener('gp-ready', ready);
+    document.addEventListener('visibilitychange', visibility);
+    if (native) engine.onImpact = ms => {
+      void Haptics.impact({style:ms >= 40 ? ImpactStyle.Medium : ImpactStyle.Light}).catch(()=>{});
+    };
+    const listeners = native ? [
+      NativeApp.addListener('backButton', () => back.current()),
+      NativeApp.addListener('appStateChange', ({isActive}) => {
+        background = !isActive;
+        visibility();
+      })
+    ] : [];
 
     // Support ?autostart=1 for automated testing / quick launch
     const params = new URLSearchParams(window.location.search);
@@ -62,6 +91,10 @@ export default function App() {
     }
 
     return () => {
+      listeners.forEach(p => void p.then(h => h.remove()));
+      window.removeEventListener('gp-lost', lost);
+      window.removeEventListener('gp-ready', ready);
+      document.removeEventListener('visibilitychange', visibility);
       engine.dispose();
       engineRef.current = null;
     };
@@ -81,6 +114,13 @@ export default function App() {
   };
 
   const screen = hud?.screen ?? 'title';
+  back.current = () => {
+    if (studioModal.open) setStudioModal(s => ({...s,open:false}));
+    else if (screen === 'playing') engineRef.current?.pause();
+    else if (screen === 'paused') engineRef.current?.resume();
+    else if (screen === 'gameover') engineRef.current?.returnToTitle();
+    else void NativeApp.minimizeApp();
+  };
   const showMobileHud =
     profile.mobile.showTouchControls === 'ALWAYS' ||
     (profile.mobile.showTouchControls === 'AUTO' && isTouchLayout);
@@ -95,6 +135,7 @@ export default function App() {
       />
 
       {/* Title Screen / Live 3D Paddock Showcase */}
+      {gpuError && <div role="alert" className="fixed inset-0 z-[100] bg-zinc-950 grid place-items-center text-center p-6">{gpuError}</div>}
       {screen === 'title' && (
         <PaddockMenu
           profile={profile}
@@ -119,7 +160,7 @@ export default function App() {
       {/* Pause Modal */}
       {screen === 'paused' && hud && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/72 p-4 pointer-events-auto">
-          <div className="w-full max-w-sm rounded-xl border border-white/15 bg-[#0e1118] p-6 shadow-2xl">
+          <div className="gp-pause f1-scroll max-h-full overflow-y-auto w-full max-w-sm rounded-xl border border-white/15 bg-[#0e1118] p-6 shadow-2xl">
             <div className="text-xs font-semibold text-red-500">
               {hud.stage.replace('_', ' ')} · LAP {hud.lap}/{hud.totalLaps < 50 ? hud.totalLaps : '∞'}
             </div>

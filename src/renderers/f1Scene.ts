@@ -64,6 +64,9 @@ export class F1SceneRenderer {
   constructor(container: HTMLElement) {
     this.container = container;
     this.isSoftwareGl = detectSoftwareWebGL();
+    if (this.isSoftwareGl && document.documentElement.classList.contains('native')) {
+      throw new Error('Cần WebGL2 tăng tốc GPU. Hãy cập nhật Android System WebView.');
+    }
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: !this.isSoftwareGl,
@@ -93,7 +96,9 @@ export class F1SceneRenderer {
 
     // Mandatory studio environment map on every device so metallic clearcoat & helmets gleam
     const pmremGenerator = new THREE.PMREMGenerator(this.renderer);
-    this.pmremEnvTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
+    const room = new RoomEnvironment();
+    this.pmremEnvTarget = pmremGenerator.fromScene(room, 0.04);
+    room.dispose();
     this.scene.environment = this.pmremEnvTarget.texture;
     pmremGenerator.dispose();
 
@@ -138,7 +143,20 @@ export class F1SceneRenderer {
     this.scene.add(this.fx.group);
   }
 
+  public restoreEnvironment(): void {
+    this.pmremEnvTarget.dispose();
+    const room = new RoomEnvironment();
+    const gen = new THREE.PMREMGenerator(this.renderer);
+    this.pmremEnvTarget = gen.fromScene(room, 0.04);
+    this.scene.environment = this.pmremEnvTarget.texture;
+    room.dispose();
+    gen.dispose();
+    this.resize();
+  }
+
   public resize(): void {
+    const ratio = this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+    if (ratio !== this.renderer.getPixelRatio()) this.renderer.setPixelRatio(ratio);
     const w = this.container.clientWidth || window.innerWidth;
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
     this.camera.aspect = w / h;

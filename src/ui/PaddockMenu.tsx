@@ -130,7 +130,7 @@ export const PaddockMenu: React.FC<PaddockMenuProps> = ({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-7 safe-area-hud">
+    <div className="gp-menu pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-4 sm:p-7 safe-area-hud">
       {/* Subtle Left-Side Scrim to keep typography razor sharp while leaving 3D F1 car clear on the right */}
       <div
         className="pointer-events-none fixed inset-y-0 left-0 w-full md:w-[540px] -z-10"
@@ -413,6 +413,9 @@ export const PaddockMenu: React.FC<PaddockMenuProps> = ({
           </>
         )}
 
+        {profile.results?.[circuitInfo.id] && <p className="text-xs text-zinc-300">
+          Gần nhất · P{profile.results[circuitInfo.id]?.position} · {profile.results[circuitInfo.id]?.stage.replaceAll('_',' ')}
+        </p>}
         {/* Primary Launch CTA */}
         <button
           type="button"
