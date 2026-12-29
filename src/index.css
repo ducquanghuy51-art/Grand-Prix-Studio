@@ -58,7 +58,28 @@ canvas,.gp-drive,.gp-drive *,input[type=range] {touch-action:none}
 .gp-drive [aria-label="Chân ga"][data-held] {background:#047857}
 .gp-drive > div:last-child > div:first-child button {min-width:74px}
 .gp-menu .f1-scroll {padding-bottom:2px}
-.gp-menu [data-start] {position:sticky;bottom:0;z-index:2}
+.gp-launch {flex:none}
+.gp-menu .f1-scroll {flex:0 1 auto;overscroll-behavior:contain}
+.gp-hud:has(.gp-drive) .gp-pit {display:flex}
+.gp-hud:has(.gp-drive) .gp-strategy button {display:none}
+.gp-pit button {min-width:38px;min-height:38px}
+.gp-pause button {padding-inline:10px}
+@media(max-width:1000px) {
+ .gp-lights {top:12px}
+ .gp-lights > div {padding:6px 10px}
+ .gp-lights > div > div:first-child {gap:6px}
+ .gp-lights > div > div:first-child > div {padding:3px;gap:3px}
+ .gp-lights > div > div:first-child > div > div {width:15px;height:15px}
+ .gp-lights > div > div:last-child {font-size:10px}
+ .gp-hud [aria-label^="Đổi góc máy"] span,.gp-hud > div:first-child > div:first-child > div:first-child span.truncate {display:none}
+ .gp-hud .gp-pit:has(> :nth-child(2)) .gp-strategy {display:none}
+}
+@media(max-width:660px) {
+ .gp-lights {top:60px}
+ .gp-lights > div {max-width:170px}
+ .gp-hud:has(.gp-drive) > div:first-child > div:last-child > div:first-child button {min-width:40px;min-height:40px}
+ .gp-menu > div:nth-child(2) button {padding:6px;font-size:11px}
+}
 .gp-hud:has(.gp-drive) .gp-cluster {position:absolute;inset:auto 20px 16px;margin:0;display:flex;justify-content:center}
 .gp-hud:has(.gp-drive) .gp-cluster > :first-child {position:absolute;left:0;bottom:99px}
 .gp-hud:has(.gp-drive) .gp-cluster > :last-child {position:absolute;right:0;bottom:151px}

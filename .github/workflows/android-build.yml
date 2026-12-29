@@ -16,7 +16,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: ls "$ANDROID_HOME/platforms" && ls "$ANDROID_HOME/build-tools"
-      - run: npm install
+      - run: npm ci
       - run: npm run lint && npm test && npm run build
       - run: npm run android:sync
       - name: Build APK and AAB

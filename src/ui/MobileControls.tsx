@@ -4,12 +4,13 @@ import { HudSnapshot, RaceEngine } from '../engine/raceEngine';
 import { MobileControlSettings } from '../engine/storage';
 
 interface MobileControlsProps {
+  onPit: () => void;
   engine: RaceEngine | null;
   hud: HudSnapshot;
   mobile: MobileControlSettings;
 }
 
-export const MobileControls: React.FC<MobileControlsProps> = ({ engine, hud, mobile }) => {
+export const MobileControls: React.FC<MobileControlsProps> = ({ engine, hud, mobile, onPit }) => {
   const [sliderVal, setSliderVal] = useState(0);
   const held = useRef(new Map<number,{axis:'steer'|'throttle'|'brake';value:number;target:HTMLElement}>());
   const sync = () => {
@@ -149,7 +150,7 @@ export const MobileControls: React.FC<MobileControlsProps> = ({ engine, hud, mob
           <button
             type="button"
             aria-label="Gọi vào Pit"
-            onClick={() => engine?.requestPitStop()}
+            onClick={onPit}
             className={`flex h-11 items-center gap-1 rounded-lg border px-2.5 font-display text-xs font-bold transition-colors ${
               hud.pitRequested
                 ? 'border-red-500 bg-red-600 text-white'

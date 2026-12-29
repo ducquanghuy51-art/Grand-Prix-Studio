@@ -194,7 +194,7 @@ export default function App() {
                 className="flex w-full items-center justify-center gap-2 rounded-md border border-amber-500/40 bg-amber-950/40 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-950/70 disabled:opacity-40 cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" />
-                Flashback Tua Ngược 5s ({hud.flashbackSecondsAvailable}s sẵn sàng)
+                Tua lại · {Math.min(5,hud.flashbackSecondsAvailable)}s
               </button>
 
               <button
@@ -203,7 +203,7 @@ export default function App() {
                 className="flex w-full items-center justify-center gap-2 rounded-md border border-white/12 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 cursor-pointer"
               >
                 <Sliders className="h-4 w-4" />
-                Tinh Chỉnh Setup & Hỗ Trợ Lái
+                Thiết lập lái
               </button>
 
               <button
@@ -212,7 +212,7 @@ export default function App() {
                 className="flex w-full items-center justify-center gap-2 rounded-md border border-white/12 bg-zinc-900 py-2.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 cursor-pointer"
               >
                 <Flag className="h-4 w-4" />
-                Kết Thúc Phiên & Xem Telemetry
+                Kết thúc phiên
               </button>
 
               <div className="grid grid-cols-2 gap-2 pt-1">

@@ -257,6 +257,45 @@ export class F1SceneRenderer {
       track
     );
 
+    // Only partition opaque static instance buffers. Three can then reject a
+    // whole off-camera section without changing meshes, lighting or draw distance.
+    const matrix = new THREE.Matrix4();
+    const color = new THREE.Color();
+    for (const source of [...this.trackGroup.children]) {
+      if (!(source instanceof THREE.InstancedMesh)) continue;
+      track(source);
+      if (source.count < 256 || Array.isArray(source.material) || source.material.transparent ||
+          source.material instanceof THREE.ShaderMaterial || source.children.length || !source.frustumCulled) continue;
+      const cells = new Map<string, number[]>();
+      for (let i=0; i<source.count; i++) {
+        source.getMatrixAt(i, matrix);
+        const key = Math.floor(matrix.elements[12]/400) + '/' + Math.floor(matrix.elements[14]/400);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key)!.push(i);
+      }
+      if (cells.size < 2) continue;
+      for (const indices of cells.values()) {
+        const part = track(new THREE.InstancedMesh(source.geometry,source.material,indices.length));
+        part.position.copy(source.position);
+        part.quaternion.copy(source.quaternion);
+        part.scale.copy(source.scale);
+        part.castShadow = source.castShadow;
+        part.receiveShadow = source.receiveShadow;
+        part.renderOrder = source.renderOrder;
+        part.visible = source.visible;
+        for (let j=0; j<indices.length; j++) {
+          source.getMatrixAt(indices[j],matrix);
+          part.setMatrixAt(j,matrix);
+          if (source.instanceColor) {
+            source.getColorAt(indices[j],color);
+            part.setColorAt(j,color);
+          }
+        }
+        part.computeBoundingSphere();
+        this.trackGroup.add(part);
+      }
+      source.removeFromParent();
+    }
     this.asphaltMat = built.asphaltMat;
     this.racingLineMesh = built.racingLineMesh;
     this.startLightBulbs = built.startLightBulbs;

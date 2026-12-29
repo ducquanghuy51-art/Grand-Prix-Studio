@@ -314,7 +314,7 @@ export const BroadcastHud: React.FC<BroadcastHudProps> = ({
 
       {/* Centered 5 Red Lights Start Gantry Overlay (zero edge clipping on 390px mobile or 1440px desktop) */}
       {hud.startPhase === 'COUNTDOWN' && (
-        <div className="pointer-events-none fixed inset-x-0 top-24 sm:top-5 z-25 flex justify-center px-3">
+        <div className="gp-lights pointer-events-none fixed inset-x-0 top-24 sm:top-5 z-25 flex justify-center px-3">
           <div className="flex flex-col items-center rounded-lg border border-white/20 bg-[#090b10]/94 px-3.5 sm:px-5 py-2.5 sm:py-3 shadow-2xl max-w-full">
             <div className="flex items-center gap-2 sm:gap-3">
               {[0, 1, 2, 3, 4].map((idx) => {
@@ -518,7 +518,7 @@ export const BroadcastHud: React.FC<BroadcastHudProps> = ({
         </div>
 
         {/* Bottom-Right: Pit Wall Box Strategy Button & Compound Selector */}
-        <div className="pointer-events-auto hidden sm:flex flex-col items-end gap-1.5">
+        <div className="gp-pit pointer-events-auto hidden sm:flex flex-col items-end gap-1.5">
           {showPitPicker && (
             <div className="flex items-center gap-1 rounded-md border border-white/15 bg-[#0b0d12]/94 p-1.5 shadow-xl">
               {PIT_COMPOUNDS.map((comp) => {
@@ -547,7 +547,7 @@ export const BroadcastHud: React.FC<BroadcastHudProps> = ({
             </div>
           )}
 
-          <div className="flex items-center gap-1.5">
+          <div className="gp-strategy flex items-center gap-1.5">
             {hud.mandatoryTwoDry && (
               <div className="rounded-md border border-white/10 bg-[#0b0d12]/84 px-2 py-1.5 text-[10px] text-zinc-300">
                 Luật FIA: {hud.usedDryCompounds.length}/2 lốp khô
@@ -575,7 +575,7 @@ export const BroadcastHud: React.FC<BroadcastHudProps> = ({
 
       {/* Mobile Touch Steering & Pedals */}
       {isTouchLayout && (
-        <MobileControls engine={engine} hud={hud} mobile={mobile} />
+        <MobileControls onPit={()=>setShowPitPicker(v=>!v)} engine={engine} hud={hud} mobile={mobile} />
       )}
     </div>
   );

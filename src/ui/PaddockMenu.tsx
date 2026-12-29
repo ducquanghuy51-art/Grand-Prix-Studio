@@ -177,7 +177,7 @@ export const PaddockMenu: React.FC<PaddockMenuProps> = ({
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2">
-          <PWAInstallButton />
+          {!document.documentElement.classList.contains('native') && <PWAInstallButton />}
           <button
             type="button"
             onClick={() => onOpenStudio('LIVERY')}
@@ -416,6 +416,8 @@ export const PaddockMenu: React.FC<PaddockMenuProps> = ({
         {profile.results?.[circuitInfo.id] && <p className="text-xs text-zinc-300">
           Gần nhất · P{profile.results[circuitInfo.id]?.position} · {profile.results[circuitInfo.id]?.stage.replaceAll('_',' ')}
         </p>}
+      </div>
+      <div className="gp-launch pointer-events-auto w-full max-w-[460px] pt-2">
         {/* Primary Launch CTA */}
         <button
           type="button"

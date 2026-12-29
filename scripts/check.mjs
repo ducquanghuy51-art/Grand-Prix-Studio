@@ -21,11 +21,16 @@ try {
   await start.waitFor();
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'screens/menu-'+width+'.png'});
+  const launch = (await start.boundingBox());
+  assert(launch && launch.y >= 0 && launch.y + launch.height <= height + 1, JSON.stringify(launch));
   await start.click();
   await page.waitForSelector('body[data-state=playing]');
   await page.screenshot({path:'screens/play-'+width+'.png'});
   assert(await page.evaluate(()=>!!document.querySelector('[data-testid=f1-webgl-canvas] canvas').getContext('webgl2')));
   if(width!==1440){
+    await page.getByLabel('Gọi vào Pit',{exact:true}).click();
+    await page.locator('.gp-pit button[title]').first().waitFor();
+    await page.getByLabel('Gọi vào Pit',{exact:true}).click();
     const client=await page.context().newCDPSession(page);
     const points=[];
     for(const name of ['Rẽ trái','Chân ga','Phanh']){
