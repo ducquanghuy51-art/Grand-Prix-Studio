@@ -1,0 +1,6 @@
+{
+  "name": "APEX GRAND PRIX 3D — Formula 1 Championship Studio",
+  "description": "Authentic Formula 1 3D championship racing studio featuring 120Hz aerodynamics and tire physics, 5 iconic circuits, full FIA formats, procedural Three.js PBR graphics, and Web Audio V6 Turbo Hybrid synthesis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
